@@ -3,10 +3,20 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Bump ONLY this when you release (tag the GitHub release with the same number, e.g. v1.0.1)
-val appVersionName = "1.0.0"
+// Version is sourced from the repository-root metadata.json.
+val metadata = groovy.json.JsonSlurper().parse(file("../metadata.json")) as Map<*, *>
+val appVersionName = metadata["version"] as String
+require(Regex("^\\d+\\.\\d+\\.\\d+$").matches(appVersionName)) { "metadata.json version must use MAJOR.MINOR.PATCH" }
 
 android {
+    signingConfigs {
+        create("release") {
+            storeFile = file(System.getenv("RELEASE_KEYSTORE_PATH") ?: "missing-release.keystore")
+            storePassword = System.getenv("RELEASE_STORE_PASSWORD") ?: ""
+            keyAlias = System.getenv("RELEASE_KEY_ALIAS") ?: ""
+            keyPassword = System.getenv("RELEASE_KEY_PASSWORD") ?: ""
+        }
+    }
     namespace = "com.mux.android.code"
     compileSdk = 34
 
@@ -34,7 +44,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+isMinifyEnabled = false
         }
     }
 
